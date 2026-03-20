@@ -1,0 +1,33 @@
+name: Build App
+on: [push]
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      - name: Build APK
+        uses: ArtemBernatskyy/buildozer-action@v1
+        with:
+          command: buildozer android debug
+      - name: Upload APK
+        uses: actions/upload-artifact@v2
+        with:
+          name: Android-APK
+          path: bin/*.apk
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      - name: Install Dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y python3-pip
+          pip3 install pyinstaller kivy requests
+      - name: Build Linux Executable
+        run: pyinstaller --onefile main.py
+      - name: Upload Linux App
+        uses: actions/upload-artifact@v2
+        with:
+          name: Linux-App
+          path: dist/main
