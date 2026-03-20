@@ -1,40 +1,42 @@
-name: Build App
+name: Build Zmanim App
 on: [push, workflow_dispatch]
 
 jobs:
-  android:
-    runs-on: ubuntu-latest
+  build-all:
+    runs-on: ubuntu-24.04 # שימוש בגרסה הכי חדישה של אובונטו בגיטהאב
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build APK with Buildozer
-        uses: pypa/buildozer-action@v1
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          command: buildozer android debug
-          buildozer_version: master
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Android-APK
-          path: bin/*.apk
-
-  linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+          python-version: '3.11'
 
       - name: Install Dependencies
         run: |
           sudo apt update
-          sudo apt install -y python3-pip python3-setuptools patchelf
-          pip3 install pyinstaller kivy requests
+          sudo apt install -y build-essential git python3-dev ffmpeg libsdl2-dev libsdl2-image-dev libsdl2-mixed-dev libsdl2-ttf-dev libportmidi-dev libswscale-dev libavformat-dev libavcodec-dev zlib1g-dev libgstreamer1.0-dev gstreamer1.0-plugins-base gstreamer1.0-plugins-good 
+          pip install --upgrade pip
+          pip install buildozer cython kivy requests pyinstaller
+
+      - name: Build Android APK
+        run: |
+          # בנייה אוטומטית של ה-APK
+          yes | buildozer android debug
+        continue-on-error: true # אם האנדרואיד נכשל, הוא עדיין ינסה לבנות ללינוקס
 
       - name: Build Linux Executable
-        run: pyinstaller --onefile main.py
+        run: |
+          # יצירת קובץ הרצה לאובונטו
+          pyinstaller --onefile --windowed main.py
+          mv dist/main dist/zmanim-clock-linux
 
-      - name: Upload Linux App
+      - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Linux-App
-          path: dist/main
+          name: Zmanim-App-Package
+          path: |
+            bin/*.apk
+            dist/zmanim-clock-linux
